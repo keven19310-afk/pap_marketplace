@@ -111,6 +111,12 @@
             border-radius: 12px;
             padding: 16px;
         }
+        .comissao-box {
+            background: rgba(255, 193, 7, 0.08);
+            border: 1px solid rgba(255, 193, 7, 0.35);
+            border-radius: 12px;
+            padding: 16px;
+        }
         .form-check-input:checked {
             background-color: #ffc107;
             border-color: #ffc107;
@@ -141,9 +147,10 @@
         {% if messages %}
             <div class="mb-4">
                 {% for message in messages %}
-                    <div class="alert alert-success alert-dismissible fade show border-0 rounded-3 shadow" style="background: rgba(25, 135, 84, 0.9); color: #ffffff;" role="alert">
-                        <i class="fas fa-check-circle me-2"></i> {{ message }}
-                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+                    <div class="alert alert-{% if message.tags == 'error' %}danger{% elif message.tags == 'warning' %}warning{% else %}success{% endif %} alert-dismissible fade show border-0 rounded-3 shadow" 
+                         style="background: {% if message.tags == 'error' %}rgba(220, 53, 69, 0.9); color: #ffffff;{% elif message.tags == 'warning' %}rgba(255, 193, 7, 0.92); color: #0d0c08;{% else %}rgba(25, 135, 84, 0.9); color: #ffffff;{% endif %}" role="alert">
+                        <i class="fas fa-{% if message.tags == 'error' %}exclamation-triangle{% elif message.tags == 'warning' %}exclamation-circle{% else %}check-circle{% endif %} me-2"></i> {{ message }}
+                        <button type="button" class="btn-close {% if message.tags != 'warning' %}btn-close-white{% endif %}" data-bs-dismiss="alert"></button>
                     </div>
                 {% endfor %}
             </div>
@@ -180,6 +187,8 @@
                             <span class="badge bg-secondary bg-opacity-50 px-3 py-2">Qtd: {{ produto.quantidade }}</span>
                             {% if produto.status == 'vendido' %}
                                 <span class="badge bg-danger px-3 py-2"><i class="fas fa-ban me-1"></i> VENDIDO</span>
+                            {% elif produto.status == 'trocado' %}
+                                <span class="badge bg-info text-dark px-3 py-2"><i class="fas fa-exchange-alt me-1"></i> TROCADO</span>
                             {% else %}
                                 <span class="badge bg-success px-3 py-2"><i class="fas fa-check me-1"></i> Disponível</span>
                             {% endif %}
@@ -203,18 +212,34 @@
                             </div>
                         {% endif %}
 
-                        <!-- Ações do Comprador (Carrinho e Troca) -->
+                        <!-- Ações do Comprador (Quantidade + Carrinho + Troca) -->
                         {% if produto.status == 'disponivel' and produto.quantidade > 0 %}
-                            <div class="d-flex flex-column flex-sm-row gap-3 mb-4">
-                                <a href="{% url 'adicionar_carrinho' produto.id %}" class="btn btn-publish fw-bold flex-grow-1 py-3 fs-6">
-                                    <i class="fas fa-cart-plus me-2"></i> Adicionar ao Carrinho
-                                </a>
-                                {% if produto.aceita_troca %}
-                                    <button type="button" class="btn btn-outline-warning fw-bold flex-grow-1 py-3 fs-6 rounded-3" data-bs-toggle="modal" data-bs-target="#modalProporTroca">
+                            <form method="POST" action="{% url 'adicionar_carrinho' produto.id %}" class="mb-3">
+                                {% csrf_token %}
+                                <div class="d-flex flex-column flex-sm-row gap-3 align-items-stretch align-items-sm-end">
+                                    {% if produto.quantidade > 1 %}
+                                        <div style="min-width: 110px;">
+                                            <label for="qtdInput" class="form-label text-white-50 small mb-1">Quantidade</label>
+                                            <input type="number" id="qtdInput" name="quantidade" value="1" min="1" max="{{ produto.quantidade }}" 
+                                                   class="form-control fw-bold text-center py-3 fs-6">
+                                        </div>
+                                    {% else %}
+                                        <input type="hidden" name="quantidade" value="1">
+                                    {% endif %}
+
+                                    <button type="submit" class="btn btn-publish fw-bold flex-grow-1 py-3 fs-6">
+                                        <i class="fas fa-cart-plus me-2"></i> Adicionar ao Carrinho
+                                    </button>
+                                </div>
+                            </form>
+
+                            {% if produto.aceita_troca %}
+                                <div class="mb-4">
+                                    <button type="button" class="btn btn-outline-warning fw-bold w-100 py-3 fs-6 rounded-3" data-bs-toggle="modal" data-bs-target="#modalProporTroca">
                                         <i class="fas fa-exchange-alt me-2"></i> Propor Troca
                                     </button>
-                                {% endif %}
-                            </div>
+                                </div>
+                            {% endif %}
                         {% endif %}
 
                         <!-- Ações de Gestão do Vendedor -->
@@ -253,14 +278,36 @@
                     <div class="row g-3">
                         {% for prop in propostas %}
                             <div class="col-md-6">
-                                <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);">
-                                    <div class="d-flex justify-content-between align-items-center">
-                                        <strong class="text-white">{{ prop.produto_oferecido }}</strong>
-                                        <span class="badge bg-info text-dark">Por: {{ prop.proponente.username }}</span>
+                                <div class="p-3 rounded-3 h-100 d-flex flex-column justify-content-between" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);">
+                                    <div>
+                                        <div class="d-flex justify-content-between align-items-center gap-2">
+                                            <strong class="text-white">{{ prop.produto_oferecido }}</strong>
+                                            <span class="badge bg-info text-dark">Por: {{ prop.proponente.username }}</span>
+                                        </div>
+                                        <p class="small text-white-50 mb-2 mt-1">
+                                            Ajuste de valor: <strong class="text-warning">{{ prop.valor_ajuste }} €</strong> • 
+                                            Estado: 
+                                            {% if prop.status == 'aceite' %}
+                                                <span class="badge bg-success">Aceite</span>
+                                            {% elif prop.status == 'rejeitada' %}
+                                                <span class="badge bg-danger">Recusada</span>
+                                            {% else %}
+                                                <span class="badge bg-warning text-dark">Pendente</span>
+                                            {% endif %}
+                                        </p>
                                     </div>
-                                    <p class="small text-white-50 mb-0 mt-1">
-                                        Ajuste de valor: <strong class="text-warning">{{ prop.valor_ajuste }} €</strong> • Estado: {{ prop.get_status_display }}
-                                    </p>
+
+                                    {% if pode_gerir and prop.status == 'pendente' %}
+                                        <form method="POST" action="{% url 'responder_troca' prop.id %}" class="d-flex gap-2 mt-2 pt-2 border-top border-secondary">
+                                            {% csrf_token %}
+                                            <button type="submit" name="acao" value="aceitar" class="btn btn-sm btn-success fw-bold flex-grow-1" onclick="return confirm('Aceitar esta proposta de troca? O anúncio será marcado como Trocado.');">
+                                                <i class="fas fa-check me-1"></i> Aceitar
+                                            </button>
+                                            <button type="submit" name="acao" value="recusar" class="btn btn-sm btn-outline-danger fw-bold flex-grow-1">
+                                                <i class="fas fa-times me-1"></i> Recusar
+                                            </button>
+                                        </form>
+                                    {% endif %}
                                 </div>
                             </div>
                         {% endfor %}
@@ -315,7 +362,7 @@
                         {% else %}
                             <div>
                                 <h2 class="fw-bold text-white mb-1"><i class="fas fa-plus-circle text-warning me-2"></i>Anunciar Artigo</h2>
-                                <p class="text-white-50 small mb-0">Preenche os detalhes para dar uma segunda vida ao teu artigo</p>
+                                <p class="text-white-50 small mb-0">Publicação gratuita • Taxa de serviço de apenas 5% após venda concluída</p>
                             </div>
                             <a href="{% url 'lista_produtos' %}" class="btn btn-outline-light btn-sm rounded-pill px-3">
                                 <i class="fas fa-arrow-left me-1"></i> Voltar
@@ -379,6 +426,34 @@
                                     <label class="form-label fw-semibold">Localização (Cidade) *</label>
                                     {{ form.localizacao }}
                                 </div>
+                            </div>
+
+                            <!-- Simulador Transparente de Taxa (5%) e Cofre Digital -->
+                            <div class="comissao-box mb-3">
+                                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                                    <span class="fw-bold text-warning small text-uppercase">
+                                        <i class="fas fa-shield-alt me-1"></i> Simulação de Ganhos & Proteção Segunda Vida
+                                    </span>
+                                    <span class="badge bg-warning text-dark">Comissão: 5%</span>
+                                </div>
+                                <div class="row text-center g-2 py-2 rounded-3" style="background: rgba(0, 0, 0, 0.25);">
+                                    <div class="col-4 border-end border-secondary">
+                                        <small class="text-white-50 d-block">Preço Anunciado</small>
+                                        <strong id="simPrecoBruto" class="text-white fs-6">0,00 €</strong>
+                                    </div>
+                                    <div class="col-4 border-end border-secondary">
+                                        <small class="text-white-50 d-block">Taxa Plataforma (5%)</small>
+                                        <strong id="simTaxa" class="text-danger fs-6">- 0,00 €</strong>
+                                    </div>
+                                    <div class="col-4">
+                                        <small class="text-white-50 d-block">Recebes Líquido (95%)</small>
+                                        <strong id="simLiquido" class="text-success fs-6">0,00 €</strong>
+                                    </div>
+                                </div>
+                                <p class="small text-white-50 mb-0 mt-2">
+                                    <i class="fas fa-info-circle text-warning me-1"></i>
+                                    Anunciar é <strong>100% grátis</strong>. Quando alguém comprar, o valor líquido fica protegido no teu <strong>Saldo Cativo</strong> e passa para o teu <strong>Saldo Disponível</strong> assim que o comprador confirmar a receção.
+                                </p>
                             </div>
 
                             <div class="section-title mt-4"><i class="fas fa-camera me-2"></i>3. Fotografia e Detalhes</div>
@@ -482,6 +557,32 @@
                 descInput.addEventListener('input', function() {
                     charCount.textContent = this.value.length + ' caracteres';
                 });
+            }
+
+            // Cálculo automático da comissão de 5% e ganho líquido
+            const precoInput = document.getElementById('id_preco');
+            const simPrecoBruto = document.getElementById('simPrecoBruto');
+            const simTaxa = document.getElementById('simTaxa');
+            const simLiquido = document.getElementById('simLiquido');
+
+            function formatarEuro(valor) {
+                return valor.toFixed(2).replace('.', ',') + ' €';
+            }
+
+            function atualizarSimulacaoComissao() {
+                if (!precoInput || !simPrecoBruto) return;
+                const valor = parseFloat(precoInput.value.replace(',', '.')) || 0;
+                const taxa = valor * 0.05;
+                const liquido = valor - taxa;
+
+                simPrecoBruto.textContent = formatarEuro(valor);
+                simTaxa.textContent = '- ' + formatarEuro(taxa);
+                simLiquido.textContent = formatarEuro(liquido);
+            }
+
+            if (precoInput) {
+                atualizarSimulacaoComissao();
+                precoInput.addEventListener('input', atualizarSimulacaoComissao);
             }
         });
     </script>

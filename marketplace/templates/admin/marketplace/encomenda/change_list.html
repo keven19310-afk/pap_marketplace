@@ -1,0 +1,105 @@
+{% extends "admin/change_list.html" %}
+
+{% block content_title %}
+    <div class="w-100 mb-3">
+        <div class="d-flex justify-content-between align-items-center flex-wrap mb-3">
+            <h1 class="h3 m-0 font-weight-bold text-dark">
+                <i class="fas fa-chart-pie text-primary mr-2"></i>Encomendas / Vendas
+            </h1>
+            <span class="badge badge-light border px-3 py-2 text-muted" style="font-size: 12px;">
+                <i class="fas fa-sync-alt text-success mr-1"></i> Painel Financeiro em Tempo Real
+            </span>
+        </div>
+
+        {% if resumo_financeiro %}
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; width: 100%; min-width: 100%;">
+            
+            <!-- Cartão 1: Volume Transacionado -->
+            <div style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); border-top: 4px solid #38bdf8; color: #ffffff; padding: 20px; border-radius: 12px; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14); display: flex; flex-direction: column; justify-content: space-between;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.9px; color: #94a3b8;">Volume Transacionado</span>
+                    <span style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+                        <i class="fas fa-shopping-bag"></i>
+                    </span>
+                </div>
+                <div style="font-size: 28px; font-weight: 800; margin: 10px 0 4px 0; letter-spacing: -0.5px;">
+                    {{ resumo_financeiro.volume_total|floatformat:2 }} €
+                </div>
+                <div style="font-size: 12px; color: #cbd5e1;">
+                    Total pago pelos compradores
+                </div>
+            </div>
+
+            <!-- Cartão 2: Receita Plataforma -->
+            <div style="background: linear-gradient(135deg, #064e3b 0%, #065f46 100%); border-top: 4px solid #34d399; color: #ffffff; padding: 20px; border-radius: 12px; box-shadow: 0 6px 18px rgba(6, 78, 59, 0.16); display: flex; flex-direction: column; justify-content: space-between;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.9px; color: #a7f3d0;">Receita Plataforma (5%)</span>
+                    <span style="background: rgba(52, 211, 153, 0.18); color: #34d399; width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+                        <i class="fas fa-coins"></i>
+                    </span>
+                </div>
+                <div style="font-size: 28px; font-weight: 800; color: #6ee7b7; margin: 10px 0 4px 0; letter-spacing: -0.5px;">
+                    {{ resumo_financeiro.receita_comissoes|floatformat:2 }} €
+                </div>
+                <div style="font-size: 12px; color: #d1fae5;">
+                    Concluída: <strong>{{ resumo_financeiro.receita_concluida|floatformat:2 }} €</strong> • Em curso: {{ resumo_financeiro.receita_retida|floatformat:2 }} €
+                </div>
+            </div>
+
+            <!-- Cartão 3: Cofre Digital -->
+            <div style="background: linear-gradient(135deg, #451a03 0%, #78350f 100%); border-top: 4px solid #fbbf24; color: #ffffff; padding: 20px; border-radius: 12px; box-shadow: 0 6px 18px rgba(120, 53, 15, 0.16); display: flex; flex-direction: column; justify-content: space-between;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.9px; color: #fde68a;">Cofre Digital (Escrow)</span>
+                    <span style="background: rgba(251, 191, 36, 0.18); color: #fbbf24; width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+                        <i class="fas fa-lock"></i>
+                    </span>
+                </div>
+                <div style="font-size: 28px; font-weight: 800; color: #fcd34d; margin: 10px 0 4px 0; letter-spacing: -0.5px;">
+                    {{ resumo_financeiro.total_cativo|floatformat:2 }} €
+                </div>
+                <div style="font-size: 12px; color: #fef3c7;">
+                    Retido a aguardar entrega
+                </div>
+            </div>
+
+            <!-- Cartão 4: Carteiras Vendedores -->
+            <div style="background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%); border-top: 4px solid #a78bfa; color: #ffffff; padding: 20px; border-radius: 12px; box-shadow: 0 6px 18px rgba(49, 46, 129, 0.16); display: flex; flex-direction: column; justify-content: space-between;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.9px; color: #ddd6fe;">Carteiras Vendedores</span>
+                    <span style="background: rgba(167, 139, 250, 0.18); color: #c4b5fd; width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+                        <i class="fas fa-wallet"></i>
+                    </span>
+                </div>
+                <div style="font-size: 28px; font-weight: 800; color: #ede9fe; margin: 10px 0 4px 0; letter-spacing: -0.5px;">
+                    {{ resumo_financeiro.total_disponivel|floatformat:2 }} €
+                </div>
+                <div style="font-size: 12px; color: #e0e7ff;">
+                    Saldo livre pronto a levantar
+                </div>
+            </div>
+
+        </div>
+        {% endif %}
+    </div>
+
+    <style>
+        /* Garante que o bloco do título ocupa 100% da largura da página no Jazzmin */
+        .content-header .container-fluid > .row > div:first-child {
+            flex: 0 0 100% !important;
+            max-width: 100% !important;
+        }
+        .content-header .breadcrumb {
+            display: none !important;
+        }
+        @media (max-width: 992px) {
+            .content-header div[style*="grid-template-columns"] {
+                grid-template-columns: repeat(2, 1fr) !important;
+            }
+        }
+        @media (max-width: 576px) {
+            .content-header div[style*="grid-template-columns"] {
+                grid-template-columns: 1fr !important;
+            }
+        }
+    </style>
+{% endblock %}

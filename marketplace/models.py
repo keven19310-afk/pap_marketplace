@@ -104,3 +104,38 @@ class MensagemContacto(models.Model):
 
     def __str__(self):
         return f"{self.nome} ({self.email})"
+
+
+# 6. Encomendas / Vendas com Escrow e Comissão de 5%
+class Encomenda(models.Model):
+    METODO_PAGAMENTO_CHOICES = [
+        ('mbway', 'MB Way'),
+        ('cartao', 'Cartão Bancário'),
+        ('saldo', 'Saldo Segunda Vida'),
+    ]
+
+    STATUS_ENCOMENDA_CHOICES = [
+        ('paga_retida', 'Paga (Valor Retido em Cofre)'),
+        ('enviada', 'Enviada pelo Vendedor'),
+        ('concluida', 'Concluída (Saldo Libertado)'),
+        ('cancelada', 'Cancelada'),
+    ]
+
+    comprador = models.ForeignKey(Utilizador, on_delete=models.CASCADE, related_name='compras')
+    vendedor = models.ForeignKey(Utilizador, on_delete=models.CASCADE, related_name='vendas')
+    produto = models.ForeignKey(Produto, on_delete=models.CASCADE, related_name='encomendas')
+    quantidade = models.PositiveIntegerField(default=1)
+    valor_total = models.DecimalField(max_digits=10, decimal_places=2)
+    comissao_plataforma = models.DecimalField(max_digits=10, decimal_places=2) # 5%
+    valor_liquido_vendedor = models.DecimalField(max_digits=10, decimal_places=2) # 95%
+    metodo_pagamento = models.CharField(max_length=20, choices=METODO_PAGAMENTO_CHOICES, default='mbway')
+    status = models.CharField(max_length=20, choices=STATUS_ENCOMENDA_CHOICES, default='paga_retida')
+    data_compra = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Encomenda / Venda"
+        verbose_name_plural = "Encomendas / Vendas"
+        ordering = ['-data_compra']
+
+    def __str__(self):
+        return f"#{self.id} - {self.produto.titulo} ({self.valor_total} €)"

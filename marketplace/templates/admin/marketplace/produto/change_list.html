@@ -1,0 +1,104 @@
+{% extends "admin/change_list.html" %}
+
+{% block content_title %}
+    <div class="w-100 mb-3">
+        <div class="d-flex justify-content-between align-items-center flex-wrap mb-3">
+            <h1 class="h3 m-0 font-weight-bold text-dark">
+                <i class="fas fa-boxes text-primary mr-2"></i>Catálogo de Produtos
+            </h1>
+            <span class="badge badge-light border px-3 py-2 text-muted" style="font-size: 12px;">
+                <i class="fas fa-layer-group text-info mr-1"></i> Gestão de Inventário & Anúncios
+            </span>
+        </div>
+
+        {% if resumo_produtos %}
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; width: 100%; min-width: 100%;">
+            
+            <!-- Cartão 1: Anúncios Ativos -->
+            <div style="background: linear-gradient(135deg, #064e3b 0%, #065f46 100%); border-top: 4px solid #34d399; color: #ffffff; padding: 20px; border-radius: 12px; box-shadow: 0 6px 18px rgba(6, 78, 59, 0.16); display: flex; flex-direction: column; justify-content: space-between;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.9px; color: #a7f3d0;">Anúncios Disponíveis</span>
+                    <span style="background: rgba(52, 211, 153, 0.18); color: #34d399; width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+                        <i class="fas fa-check-circle"></i>
+                    </span>
+                </div>
+                <div style="font-size: 28px; font-weight: 800; color: #6ee7b7; margin: 10px 0 4px 0;">
+                    {{ resumo_produtos.disponiveis }} <span style="font-size: 14px; font-weight: 500; color: #d1fae5;">/ {{ resumo_produtos.total_produtos }}</span>
+                </div>
+                <div style="font-size: 12px; color: #d1fae5;">
+                    Total de <strong>{{ resumo_produtos.unidades_stock }}</strong> unidades em stock
+                </div>
+            </div>
+
+            <!-- Cartão 2: Valor do Catálogo -->
+            <div style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); border-top: 4px solid #38bdf8; color: #ffffff; padding: 20px; border-radius: 12px; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14); display: flex; flex-direction: column; justify-content: space-between;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.9px; color: #94a3b8;">Valor em Catálogo</span>
+                    <span style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+                        <i class="fas fa-euro-sign"></i>
+                    </span>
+                </div>
+                <div style="font-size: 28px; font-weight: 800; margin: 10px 0 4px 0;">
+                    {{ resumo_produtos.valor_stock|floatformat:2 }} €
+                </div>
+                <div style="font-size: 12px; color: #cbd5e1;">
+                    Soma dos artigos disponíveis
+                </div>
+            </div>
+
+            <!-- Cartão 3: Abertos a Troca -->
+            <div style="background: linear-gradient(135deg, #451a03 0%, #78350f 100%); border-top: 4px solid #fbbf24; color: #ffffff; padding: 20px; border-radius: 12px; box-shadow: 0 6px 18px rgba(120, 53, 15, 0.16); display: flex; flex-direction: column; justify-content: space-between;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.9px; color: #fde68a;">Abertos a Troca</span>
+                    <span style="background: rgba(251, 191, 36, 0.18); color: #fbbf24; width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+                        <i class="fas fa-exchange-alt"></i>
+                    </span>
+                </div>
+                <div style="font-size: 28px; font-weight: 800; color: #fcd34d; margin: 10px 0 4px 0;">
+                    {{ resumo_produtos.aceitam_troca }}
+                </div>
+                <div style="font-size: 12px; color: #fef3c7;">
+                    Anúncios com troca ativa
+                </div>
+            </div>
+
+            <!-- Cartão 4: Vendidos / Trocados -->
+            <div style="background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%); border-top: 4px solid #a78bfa; color: #ffffff; padding: 20px; border-radius: 12px; box-shadow: 0 6px 18px rgba(49, 46, 129, 0.16); display: flex; flex-direction: column; justify-content: space-between;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.9px; color: #ddd6fe;">Reutilizados (Fechados)</span>
+                    <span style="background: rgba(167, 139, 250, 0.18); color: #c4b5fd; width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+                        <i class="fas fa-recycle"></i>
+                    </span>
+                </div>
+                <div style="font-size: 28px; font-weight: 800; color: #ede9fe; margin: 10px 0 4px 0;">
+                    {{ resumo_produtos.vendidos_trocados }}
+                </div>
+                <div style="font-size: 12px; color: #e0e7ff;">
+                    Artigos vendidos ou trocados
+                </div>
+            </div>
+
+        </div>
+        {% endif %}
+    </div>
+
+    <style>
+        .content-header .container-fluid > .row > div:first-child {
+            flex: 0 0 100% !important;
+            max-width: 100% !important;
+        }
+        .content-header .breadcrumb {
+            display: none !important;
+        }
+        @media (max-width: 992px) {
+            .content-header div[style*="grid-template-columns"] {
+                grid-template-columns: repeat(2, 1fr) !important;
+            }
+        }
+        @media (max-width: 576px) {
+            .content-header div[style*="grid-template-columns"] {
+                grid-template-columns: 1fr !important;
+            }
+        }
+    </style>
+{% endblock %}

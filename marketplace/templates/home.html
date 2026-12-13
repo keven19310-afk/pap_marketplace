@@ -302,7 +302,7 @@
                 <!-- Botões de Conta / Admin / Carrinho -->
                 <div class="col-md-4 col-6 text-end order-2 order-md-3 d-flex align-items-center justify-content-end gap-2">
                     {% if user.is_authenticated %}
-                        <a href="{% url 'meus_anuncios' %}" class="btn btn-admin-header fw-semibold" title="Os Meus Anúncios">
+                        <a href="{% url 'meus_anuncios' %}" class="btn btn-admin-header fw-semibold" title="A Minha Conta & Vendas">
                             <i class="fas fa-box-open text-warning me-1"></i> {{ user.username }}
                         </a>
                         <a href="{% url 'sair' %}" class="btn btn-outline-light btn-sm py-2 px-2" title="Terminar Sessão">
@@ -350,9 +350,10 @@
     {% if messages %}
         <div class="container mt-3">
             {% for message in messages %}
-                <div class="alert alert-success alert-dismissible fade show border-0 rounded-3 shadow" style="background: rgba(25, 135, 84, 0.9); color: #ffffff;" role="alert">
-                    <i class="fas fa-check-circle me-2"></i> {{ message }}
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+                <div class="alert alert-{% if message.tags == 'error' %}danger{% elif message.tags == 'warning' %}warning{% else %}success{% endif %} alert-dismissible fade show border-0 rounded-3 shadow"
+                     style="background: {% if message.tags == 'error' %}rgba(220, 53, 69, 0.9); color: #ffffff;{% elif message.tags == 'warning' %}rgba(255, 193, 7, 0.92); color: #0d0c08;{% else %}rgba(25, 135, 84, 0.9); color: #ffffff;{% endif %}" role="alert">
+                    <i class="fas fa-{% if message.tags == 'error' %}exclamation-triangle{% elif message.tags == 'warning' %}exclamation-circle{% else %}check-circle{% endif %} me-2"></i> {{ message }}
+                    <button type="button" class="btn-close {% if message.tags != 'warning' %}btn-close-white{% endif %}" data-bs-dismiss="alert"></button>
                 </div>
             {% endfor %}
         </div>
@@ -541,7 +542,7 @@
                             <form method="POST" action="{% url 'entrar' %}">
                                 {% csrf_token %}
                                 <div class="mb-3">
-                                    <label class="form-label small">Nome de Utilizador</label>
+                                    <label class="form-label small">Nome de utilizador/Email</label>
                                     <input type="text" name="username" class="form-control form-dark" required>
                                 </div>
                                 <div class="mb-3">
@@ -594,8 +595,8 @@
                     <div class="d-flex gap-3 mb-3">
                         <span class="badge bg-warning text-dark fs-6 rounded-circle d-flex align-items-center justify-content-center" style="width: 34px; height: 34px;">2</span>
                         <div>
-                            <h6 class="fw-bold mb-1">Reserva ou propõe uma troca</h6>
-                            <p class="small text-white-50 mb-0">Os compradores podem reservar diretamente no carrinho ou enviar uma proposta de troca.</p>
+                            <h6 class="fw-bold mb-1">Compra protegida ou proposta de troca</h6>
+                            <p class="small text-white-50 mb-0">O valor fica protegido em saldo cativo até o comprador confirmar a receção.</p>
                         </div>
                     </div>
                     <div class="d-flex gap-3">
@@ -642,68 +643,80 @@
         </div>
     </div>
 
-    <!-- Modal 4: Carrinho de Compras -->
+    <!-- Modal 4: Carrinho de Compras & Checkout -->
     <div class="modal fade" id="modalCarrinho" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content text-white" style="background: rgba(20, 22, 28, 0.95); backdrop-filter: blur(18px); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 18px;">
+            <div class="modal-content text-white" style="background: rgba(20, 22, 28, 0.96); backdrop-filter: blur(18px); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 18px;">
                 <div class="modal-header border-secondary">
-                    <h5 class="modal-title fw-bold"><i class="fas fa-shopping-cart text-warning me-2"></i>O Teu Carrinho ({{ qtd_carrinho }})</h5>
+                    <h5 class="modal-title fw-bold"><i class="fas fa-shopping-cart text-warning me-2"></i>O Teu Carrinho</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     {% if itens_carrinho %}
-                        <div class="d-flex flex-column gap-3">
+                        <ul class="list-group list-group-flush mb-3">
                             {% for item in itens_carrinho %}
-                                <div class="d-flex align-items-center justify-content-between p-2 rounded-3" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);">
-                                    <div class="d-flex align-items-center gap-3">
-                                        {% if item.produto.imagem %}
-                                            <img src="{{ item.produto.imagem.url }}" alt="{{ item.produto.titulo }}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 8px;">
-                                        {% else %}
-                                            <div class="bg-secondary rounded-3 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;"><i class="fas fa-box"></i></div>
-                                        {% endif %}
-                                        <div>
-                                            <h6 class="mb-0 fw-bold text-white">{{ item.produto.titulo }}</h6>
-                                            <small class="text-white-50">Qtd: <strong class="text-white">{{ item.quantidade }}</strong> × {{ item.produto.preco }} €</small>
-                                            <div class="text-warning fw-bold small">Subtotal: {{ item.subtotal }} €</div>
-                                        </div>
+                                <li class="list-group-item bg-transparent text-white border-secondary d-flex justify-content-between align-items-center px-0">
+                                    <div>
+                                        <strong class="d-block">{{ item.produto.titulo }}</strong>
+                                        <small class="text-white-50">{{ item.quantidade }}x {{ item.produto.preco }} € = <span class="text-warning fw-bold">{{ item.subtotal }} €</span></small>
                                     </div>
-                                    <a href="{% url 'remover_carrinho' item.produto.id %}" class="btn btn-outline-danger btn-sm rounded-circle" title="Remover">
-                                        <i class="fas fa-trash"></i>
+                                    <a href="{% url 'remover_carrinho' item.produto.id %}" class="btn btn-sm btn-outline-danger" title="Remover">
+                                        <i class="fas fa-trash-alt"></i>
                                     </a>
-                                </div>
+                                </li>
                             {% endfor %}
+                        </ul>
+
+                        <div class="d-flex justify-content-between align-items-center border-top border-secondary pt-3 mb-3">
+                            <span class="fs-6 text-white-50">Total a Pagar:</span>
+                            <span class="fs-4 fw-bold text-warning">{{ total_carrinho }} €</span>
                         </div>
-                        <hr class="border-secondary my-3">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <span class="text-white-50">Total Estimado:</span>
-                            <h4 class="fw-bold text-warning mb-0">{{ total_carrinho }} €</h4>
-                        </div>
+
+                        {% if user.is_authenticated %}
+                            <form method="POST" action="{% url 'finalizar_compra' %}">
+                                {% csrf_token %}
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold text-white-50">Método de Pagamento</label>
+                                    <select name="metodo_pagamento" class="form-select form-dark">
+                                        <option value="mbway">📱 MB Way (Aprovação Imediata)</option>
+                                        <option value="cartao">💳 Cartão de Débito / Crédito</option>
+                                        <option value="saldo">💰 Saldo Segunda Vida ({{ user.saldo_disponivel }} € disponíveis)</option>
+                                    </select>
+                                </div>
+
+                                <div class="p-2 rounded-3 mb-3 small text-white-50" style="background: rgba(255, 193, 7, 0.08); border: 1px solid rgba(255, 193, 7, 0.25);">
+                                    <i class="fas fa-shield-alt text-warning me-1"></i>
+                                    <strong>Compra Protegida:</strong> O pagamento fica retido em segurança e só é libertado ao vendedor quando confirmares a receção.
+                                </div>
+
+                                <button type="submit" class="btn btn-warning fw-bold w-100 py-2 fs-6">
+                                    <i class="fas fa-lock me-2"></i> Pagar e Concluir Compra
+                                </button>
+                            </form>
+                        {% else %}
+                            <div class="alert alert-warning border-0 small mb-2">
+                                <i class="fas fa-user-lock me-1"></i> Inicia sessão para finalizar a tua compra com proteção de saldo cativo.
+                            </div>
+                            <button type="button" class="btn btn-warning fw-bold w-100 py-2" data-bs-dismiss="modal" data-bs-toggle="modal" data-bs-target="#modalConta">
+                                Entrar ou Criar Conta
+                            </button>
+                        {% endif %}
                     {% else %}
                         <div class="text-center py-4">
                             <i class="fas fa-shopping-basket fa-3x text-white-50 mb-3"></i>
-                            <p class="text-white-50 mb-0">O teu carrinho ainda está vazio.</p>
+                            <p class="text-white-50 mb-0">O teu carrinho está vazio.</p>
                         </div>
                     {% endif %}
                 </div>
-                {% if itens_carrinho %}
-                    <div class="modal-footer border-secondary">
-                        <form method="POST" action="{% url 'finalizar_compra' %}" class="w-100">
-                            {% csrf_token %}
-                            <button type="submit" class="btn btn-warning fw-bold w-100 py-2 rounded-3">
-                                <i class="fas fa-check me-1"></i> Finalizar Reserva
-                            </button>
-                        </form>
-                    </div>
-                {% endif %}
             </div>
         </div>
     </div>
 
     <!-- Rodapé -->
-    <footer class="py-4 mt-5 text-center">
-        <div class="container">
-            <p class="mb-1 fw-bold" style="color: #f5ebd9;">SEGUNDA VIDA — Marketplace de Segunda Mão</p>
-            <small class="text-white-50">Projeto de Aptidão Profissional (PAP) desenvolvido por Keven.</small>
+    <footer class="py-4 mt-auto">
+        <div class="container text-center">
+            <p class="mb-1 fw-bold text-white"><i class="fas fa-recycle text-warning me-1"></i> SEGUNDA VIDA</p>
+            <p class="small text-white-50 mb-0">Projeto de Aptidão Profissional (PAP) • Economia Circular & Marketplace</p>
         </div>
     </footer>
 

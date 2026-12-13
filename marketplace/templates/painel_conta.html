@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="pt-pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Minha Conta & Vendas - Segunda Vida</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background-color: #0d0c08;
+            background-image: 
+                radial-gradient(circle at 15% 20%, rgba(4, 63, 119, 0.45) 0%, transparent 45%),
+                radial-gradient(circle at 85% 70%, rgba(230, 216, 195, 0.15) 0%, transparent 45%);
+            background-attachment: fixed;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            color: #ffffff;
+            min-height: 100vh;
+        }
+        .ml-header {
+            background-color: #043f77;
+            padding: 16px 0;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+        }
+        .ml-logo {
+            font-weight: 900;
+            font-size: 25px;
+            color: #f5ebd9;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .ml-logo:hover {
+            color: #ffffff;
+        }
+        .glass-panel {
+            background: rgba(20, 22, 28, 0.78);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 18px;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.4);
+        }
+        .wallet-card-disponivel {
+            background: linear-gradient(135deg, rgba(25, 135, 84, 0.25), rgba(13, 12, 8, 0.7));
+            border: 1px solid rgba(25, 135, 84, 0.55);
+            border-radius: 16px;
+        }
+        .wallet-card-cativo {
+            background: linear-gradient(135deg, rgba(255, 193, 7, 0.2), rgba(13, 12, 8, 0.7));
+            border: 1px solid rgba(255, 193, 7, 0.5);
+            border-radius: 16px;
+        }
+        .nav-pills .nav-link {
+            color: #e6d8c3;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 12px;
+            padding: 12px 18px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .nav-pills .nav-link.active {
+            background: linear-gradient(135deg, #ffc107, #ff9800);
+            color: #0d0c08;
+            border-color: #ffc107;
+            font-weight: 700;
+        }
+        .table-dark-glass {
+            color: #ffffff;
+            vertical-align: middle;
+        }
+        .table-dark-glass th {
+            color: #f5ebd9;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+            background: transparent;
+        }
+        .table-dark-glass td {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            background: transparent;
+            color: #ffffff;
+        }
+        .thumb-mini {
+            width: 52px;
+            height: 52px;
+            object-fit: cover;
+            border-radius: 8px;
+            background: #ffffff;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Cabeçalho -->
+    <header class="ml-header mb-4">
+        <div class="container d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <a href="{% url 'lista_produtos' %}" class="ml-logo">
+                <i class="fas fa-recycle text-warning"></i> SEGUNDA VIDA
+            </a>
+            <div class="d-flex align-items-center gap-2">
+                <a href="{% url 'lista_produtos' %}" class="btn btn-outline-light btn-sm rounded-pill px-3">
+                    <i class="fas fa-store me-1"></i> Catálogo
+                </a>
+                <a href="{% url 'criar_produto' %}" class="btn btn-warning btn-sm fw-bold rounded-pill px-3">
+                    <i class="fas fa-plus me-1"></i> Vender Artigo
+                </a>
+                <a href="{% url 'sair' %}" class="btn btn-dark btn-sm rounded-pill px-3 border border-secondary" title="Terminar Sessão">
+                    <i class="fas fa-sign-out-alt"></i>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <div class="container pb-5">
+
+        <!-- Alertas -->
+        {% if messages %}
+            <div class="mb-4">
+                {% for message in messages %}
+                    <div class="alert alert-{% if message.tags == 'error' %}danger{% elif message.tags == 'warning' %}warning{% else %}success{% endif %} alert-dismissible fade show border-0 rounded-3 shadow"
+                         style="background: {% if message.tags == 'error' %}rgba(220, 53, 69, 0.9); color: #ffffff;{% elif message.tags == 'warning' %}rgba(255, 193, 7, 0.92); color: #0d0c08;{% else %}rgba(25, 135, 84, 0.9); color: #ffffff;{% endif %}" role="alert">
+                        <i class="fas fa-{% if message.tags == 'error' %}exclamation-triangle{% elif message.tags == 'warning' %}exclamation-circle{% else %}check-circle{% endif %} me-2"></i> {{ message }}
+                        <button type="button" class="btn-close {% if message.tags != 'warning' %}btn-close-white{% endif %}" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <!-- Cabeçalho do Perfil + Carteira Digital -->
+        <div class="glass-panel p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+                <div>
+                    <h3 class="fw-bold mb-1">
+                        <i class="fas fa-user-circle text-warning me-2"></i>Olá, {{ user.username }}!
+                    </h3>
+                    <p class="text-white-50 small mb-0">
+                        {{ user.email|default:"Conta Pessoal Segunda Vida" }} • Comissão da plataforma: <strong>5% por venda concluída</strong>
+                    </p>
+                </div>
+                <div class="d-flex gap-2">
+                    <span class="badge bg-dark border border-secondary px-3 py-2">
+                        <i class="fas fa-box text-warning me-1"></i> {{ produtos.count }} Anúncios
+                    </span>
+                    <span class="badge bg-dark border border-secondary px-3 py-2">
+                        <i class="fas fa-hand-holding-usd text-success me-1"></i> {{ vendas.count }} Vendas
+                    </span>
+                    <span class="badge bg-dark border border-secondary px-3 py-2">
+                        <i class="fas fa-shopping-bag text-info me-1"></i> {{ compras.count }} Compras
+                    </span>
+                </div>
+            </div>
+
+            <!-- Cartões da Carteira (Saldo Disponível vs Saldo Cativo) -->
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="wallet-card-disponivel p-4 h-100">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <div>
+                                <span class="text-uppercase small fw-bold text-success">
+                                    <i class="fas fa-wallet me-1"></i> Saldo Disponível
+                                </span>
+                                <h2 class="fw-bold text-white mt-2 mb-1">{{ user.saldo_disponivel }} €</h2>
+                                <p class="small text-white-50 mb-3">
+                                    Valor já libertado pelos compradores. Podes usar em compras ou levantar para a tua conta.
+                                </p>
+                                {% if user.saldo_disponivel > 0 %}
+                                    <button type="button" class="btn btn-success btn-sm fw-bold rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#modalLevantarSaldo">
+                                        <i class="fas fa-university me-1"></i> Levantar Saldo
+                                    </button>
+                                {% else %}
+                                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" disabled>
+                                        <i class="fas fa-university me-1"></i> Sem saldo disponível
+                                    </button>
+                                {% endif %}
+                            </div>
+                            <span class="badge bg-success">Livre</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="wallet-card-cativo p-4 h-100">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <div>
+                                <span class="text-uppercase small fw-bold text-warning">
+                                    <i class="fas fa-lock me-1"></i> Saldo Cativo (Cofre Digital)
+                                </span>
+                                <h2 class="fw-bold text-white mt-2 mb-1">{{ user.saldo_cativo }} €</h2>
+                                <p class="small text-white-50 mb-0">
+                                    Valor líquido (95%) das tuas vendas em curso. Passa para <strong>Saldo Disponível</strong> assim que o comprador confirmar a receção.
+                                </p>
+                            </div>
+                            <span class="badge bg-warning text-dark">Escrow</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Abas de Navegação: Minhas Vendas / Minhas Compras / Meus Anúncios -->
+        <ul class="nav nav-pills gap-2 mb-4" id="painelTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="vendas-tab" data-bs-toggle="pill" data-bs-target="#tabVendas" type="button" role="tab">
+                    <i class="fas fa-chart-line me-2"></i>Minhas Vendas ({{ vendas.count }})
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="compras-tab" data-bs-toggle="pill" data-bs-target="#tabCompras" type="button" role="tab">
+                    <i class="fas fa-shopping-bag me-2"></i>Minhas Compras ({{ compras.count }})
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="anuncios-tab" data-bs-toggle="pill" data-bs-target="#tabAnuncios" type="button" role="tab">
+                    <i class="fas fa-tags me-2"></i>Meus Anúncios ({{ produtos.count }})
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content" id="painelTabsContent">
+
+            <!-- ========================================== -->
+            <!-- ABA 1: MINHAS VENDAS                       -->
+            <!-- ========================================== -->
+            <div class="tab-pane fade show active" id="tabVendas" role="tabpanel">
+                <div class="glass-panel p-4">
+                    <h5 class="fw-bold mb-3"><i class="fas fa-hand-holding-usd text-warning me-2"></i>Histórico de Vendas</h5>
+                    {% if vendas %}
+                        <div class="table-responsive">
+                            <table class="table table-dark-glass">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Artigo</th>
+                                        <th>Comprador</th>
+                                        <th>Qtd</th>
+                                        <th>Total Pago</th>
+                                        <th>Taxa (5%)</th>
+                                        <th>Recebes (95%)</th>
+                                        <th>Estado</th>
+                                        <th class="text-end">Ação</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for venda in vendas %}
+                                    <tr>
+                                        <td class="text-white-50">#{{ venda.id }}</td>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                {% if venda.produto.imagem %}
+                                                    <img src="{{ venda.produto.imagem.url }}" class="thumb-mini" alt="{{ venda.produto.titulo }}">
+                                                {% endif %}
+                                                <div>
+                                                    <a href="{% url 'detalhe_produto' venda.produto.id %}" class="text-white fw-bold text-decoration-none">
+                                                        {{ venda.produto.titulo }}
+                                                    </a>
+                                                    <small class="d-block text-white-50">{{ venda.data_compra|date:"d/m/Y H:i" }} • {{ venda.get_metodo_pagamento_display }}</small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td><i class="fas fa-user text-info me-1"></i>{{ venda.comprador.username }}</td>
+                                        <td>{{ venda.quantidade }}</td>
+                                        <td>{{ venda.valor_total }} €</td>
+                                        <td class="text-danger">- {{ venda.comissao_plataforma }} €</td>
+                                        <td class="text-success fw-bold">{{ venda.valor_liquido_vendedor }} €</td>
+                                        <td>
+                                            {% if venda.status == 'paga_retida' %}
+                                                <span class="badge bg-warning text-dark"><i class="fas fa-lock me-1"></i>Retida em Cofre</span>
+                                            {% elif venda.status == 'enviada' %}
+                                                <span class="badge bg-info text-dark"><i class="fas fa-truck me-1"></i>Enviada</span>
+                                            {% elif venda.status == 'concluida' %}
+                                                <span class="badge bg-success"><i class="fas fa-check-circle me-1"></i>Saldo Libertado</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">{{ venda.get_status_display }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-end">
+                                            {% if venda.status == 'paga_retida' %}
+                                                <form method="POST" action="{% url 'marcar_enviada' venda.id %}">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="btn btn-sm btn-warning fw-bold">
+                                                        <i class="fas fa-shipping-fast me-1"></i> Marcar Enviado
+                                                    </button>
+                                                </form>
+                                            {% elif venda.status == 'enviada' %}
+                                                <small class="text-white-50">A aguardar comprador</small>
+                                            {% else %}
+                                                <small class="text-success fw-bold"><i class="fas fa-check"></i> Pago</small>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-store-slash fa-3x text-white-50 mb-3"></i>
+                            <h6 class="fw-bold">Ainda não realizaste nenhuma venda</h6>
+                            <p class="text-white-50 small mb-3">Quando outro utilizador comprar um dos teus artigos, a venda aparecerá aqui com o valor protegido em cofre.</p>
+                            <a href="{% url 'criar_produto' %}" class="btn btn-warning btn-sm fw-bold rounded-pill px-4">Publicar Artigo</a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- ABA 2: MINHAS COMPRAS                      -->
+            <!-- ========================================== -->
+            <div class="tab-pane fade" id="tabCompras" role="tabpanel">
+                <div class="glass-panel p-4">
+                    <h5 class="fw-bold mb-3"><i class="fas fa-shopping-bag text-info me-2"></i>As Minhas Compras</h5>
+                    {% if compras %}
+                        <div class="table-responsive">
+                            <table class="table table-dark-glass">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Artigo</th>
+                                        <th>Vendedor</th>
+                                        <th>Qtd</th>
+                                        <th>Valor Pago</th>
+                                        <th>Estado</th>
+                                        <th class="text-end">Confirmação</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for compra in compras %}
+                                    <tr>
+                                        <td class="text-white-50">#{{ compra.id }}</td>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                {% if compra.produto.imagem %}
+                                                    <img src="{{ compra.produto.imagem.url }}" class="thumb-mini" alt="{{ compra.produto.titulo }}">
+                                                {% endif %}
+                                                <div>
+                                                    <a href="{% url 'detalhe_produto' compra.produto.id %}" class="text-white fw-bold text-decoration-none">
+                                                        {{ compra.produto.titulo }}
+                                                    </a>
+                                                    <small class="d-block text-white-50">{{ compra.data_compra|date:"d/m/Y H:i" }} • {{ compra.get_metodo_pagamento_display }}</small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td><i class="fas fa-store text-warning me-1"></i>{{ compra.vendedor.username }}</td>
+                                        <td>{{ compra.quantidade }}</td>
+                                        <td class="fw-bold text-warning">{{ compra.valor_total }} €</td>
+                                        <td>
+                                            {% if compra.status == 'paga_retida' %}
+                                                <span class="badge bg-warning text-dark"><i class="fas fa-shield-alt me-1"></i>Pagamento Protegido</span>
+                                            {% elif compra.status == 'enviada' %}
+                                                <span class="badge bg-info text-dark"><i class="fas fa-truck me-1"></i>Em Trânsito / Enviada</span>
+                                            {% elif compra.status == 'concluida' %}
+                                                <span class="badge bg-success"><i class="fas fa-check-circle me-1"></i>Entregue e Concluída</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">{{ compra.get_status_display }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-end">
+                                            {% if compra.status == 'paga_retida' or compra.status == 'enviada' %}
+                                                <form method="POST" action="{% url 'confirmar_rececao' compra.id %}" onsubmit="return confirm('Confirmas que recebeste o artigo em boas condições? O pagamento será libertado ao vendedor.');">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="btn btn-sm btn-success fw-bold">
+                                                        <i class="fas fa-check-double me-1"></i> Confirmar Receção
+                                                    </button>
+                                                </form>
+                                            {% else %}
+                                                <small class="text-success fw-bold"><i class="fas fa-check"></i> Recebido</small>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-shopping-cart fa-3x text-white-50 mb-3"></i>
+                            <h6 class="fw-bold">Ainda não fizeste nenhuma compra</h6>
+                            <p class="text-white-50 small mb-3">Explora o catálogo e compra com proteção de saldo cativo.</p>
+                            <a href="{% url 'lista_produtos' %}" class="btn btn-warning btn-sm fw-bold rounded-pill px-4">Explorar Catálogo</a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- ABA 3: MEUS ANÚNCIOS                       -->
+            <!-- ========================================== -->
+            <div class="tab-pane fade" id="tabAnuncios" role="tabpanel">
+                <div class="glass-panel p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0"><i class="fas fa-tags text-warning me-2"></i>Artigos Publicados por Mim</h5>
+                        <a href="{% url 'criar_produto' %}" class="btn btn-warning btn-sm fw-bold">
+                            <i class="fas fa-plus me-1"></i> Novo Anúncio
+                        </a>
+                    </div>
+
+                    {% if produtos %}
+                        <div class="table-responsive">
+                            <table class="table table-dark-glass">
+                                <thead>
+                                    <tr>
+                                        <th>Artigo</th>
+                                        <th>Preço</th>
+                                        <th>Stock</th>
+                                        <th>Estado</th>
+                                        <th class="text-end">Gerir</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for prod in produtos %}
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                {% if prod.imagem %}
+                                                    <img src="{{ prod.imagem.url }}" class="thumb-mini" alt="{{ prod.titulo }}">
+                                                {% endif %}
+                                                <div>
+                                                    <a href="{% url 'detalhe_produto' prod.id %}" class="text-white fw-bold text-decoration-none">
+                                                        {{ prod.titulo }}
+                                                    </a>
+                                                    <small class="d-block text-white-50">{{ prod.get_categoria_display }} • {{ prod.localizacao }}</small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="fw-bold text-warning">{{ prod.preco }} €</td>
+                                        <td>{{ prod.quantidade }}</td>
+                                        <td>
+                                            {% if prod.status == 'disponivel' %}
+                                                <span class="badge bg-success">Disponível</span>
+                                            {% elif prod.status == 'vendido' %}
+                                                <span class="badge bg-danger">Vendido</span>
+                                            {% elif prod.status == 'trocado' %}
+                                                <span class="badge bg-info text-dark">Trocado</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">{{ prod.get_status_display }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-end">
+                                            <div class="d-inline-flex gap-1">
+                                                <a href="{% url 'detalhe_produto' prod.id %}" class="btn btn-sm btn-outline-light" title="Ver">
+                                                    <i class="fas fa-eye"></i>
+                                                </a>
+                                                <a href="{% url 'editar_produto' prod.id %}" class="btn btn-sm btn-warning" title="Editar">
+                                                    <i class="fas fa-edit"></i>
+                                                </a>
+                                                <form method="POST" action="{% url 'apagar_produto' prod.id %}" onsubmit="return confirm('Apagar este anúncio permanentemente?');">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="btn btn-sm btn-danger" title="Apagar">
+                                                        <i class="fas fa-trash-alt"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-box-open fa-3x text-white-50 mb-3"></i>
+                            <h6 class="fw-bold">Ainda não tens anúncios publicados</h6>
+                            <a href="{% url 'criar_produto' %}" class="btn btn-warning btn-sm fw-bold rounded-pill px-4 mt-2">Criar Primeiro Anúncio</a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Modal: Levantar Saldo (MB Way / IBAN) -->
+    <div class="modal fade" id="modalLevantarSaldo" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content text-white" style="background: rgba(20, 22, 28, 0.96); backdrop-filter: blur(18px); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 18px;">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title fw-bold"><i class="fas fa-money-bill-wave text-success me-2"></i>Levantar Saldo Disponível</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="POST" action="{% url 'levantar_saldo' %}">
+                    {% csrf_token %}
+                    <div class="modal-body">
+                        <div class="p-3 rounded-3 mb-3 d-flex justify-content-between align-items-center" style="background: rgba(25, 135, 84, 0.15); border: 1px solid rgba(25, 135, 84, 0.4);">
+                            <span class="small text-white-50">Disponível para levantamento:</span>
+                            <strong class="fs-5 text-success">{{ user.saldo_disponivel }} €</strong>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Método de Transferência</label>
+                            <select name="metodo_levantamento" id="selectMetodoLev" class="form-select bg-dark text-white border-secondary">
+                                <option value="mbway">📱 MB Way (Transferência Imediata)</option>
+                                <option value="iban">🏦 Transferência Bancária (IBAN)</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold" id="labelDestinoLev">Número de Telemóvel MB Way *</label>
+                            <input type="text" name="destino" id="inputDestinoLev" class="form-control bg-dark text-white border-secondary" placeholder="Ex: 912 345 678" required>
+                        </div>
+
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Montante a Levantar (€) *</label>
+                            <input type="number" name="valor" step="0.01" min="0.01" max="{{ user.saldo_disponivel }}" value="{{ user.saldo_disponivel }}" class="form-control bg-dark text-white border-secondary fw-bold" required>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-secondary">
+                        <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-success fw-bold px-4">
+                            <i class="fas fa-check-circle me-1"></i> Confirmar Levantamento
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const selectMetodo = document.getElementById('selectMetodoLev');
+            const labelDestino = document.getElementById('labelDestinoLev');
+            const inputDestino = document.getElementById('inputDestinoLev');
+
+            if (selectMetodo) {
+                selectMetodo.addEventListener('change', function() {
+                    if (this.value === 'iban') {
+                        labelDestino.textContent = 'IBAN de Destino *';
+                        inputDestino.placeholder = 'Ex: PT50 0000 0000 0000 0000 0000 0';
+                    } else {
+                        labelDestino.textContent = 'Número de Telemóvel MB Way *';
+                        inputDestino.placeholder = 'Ex: 912 345 678';
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
