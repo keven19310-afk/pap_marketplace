@@ -1,3 +1,4 @@
+from decimal import Decimal
 from django.db import models
 from django.contrib.auth.models import AbstractUser
 
@@ -5,8 +6,8 @@ from django.contrib.auth.models import AbstractUser
 class Utilizador(AbstractUser):
     e_loja_verificada = models.BooleanField(default=False)
     nome_loja = models.CharField(max_length=100, blank=True, null=True)
-    saldo_disponivel = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
-    saldo_cativo = models.DecimalField(max_digits=10, decimal_places=2, default=0.00) # Cofre Digital (Escrow)
+    saldo_disponivel = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'))
+    saldo_cativo = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'))  # Cofre Digital (Escrow)
 
     def __str__(self):
         return self.username
@@ -47,6 +48,12 @@ class Produto(models.Model):
     imagem = models.ImageField(upload_to='produtos/', blank=True, null=True)
     
     aceita_troca = models.BooleanField(default=False)
+    taxa_troca_paga = models.DecimalField(
+        max_digits=6,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        verbose_name="Taxa de Ativação de Troca (€)"
+    )
     preferencias_troca = models.CharField(max_length=255, blank=True, null=True, help_text="O que aceita em troca?")
     
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='disponivel')
@@ -69,7 +76,7 @@ class PropostaTroca(models.Model):
     proprietario = models.ForeignKey(Utilizador, on_delete=models.CASCADE, related_name='propostas_recebidas')
     produto_alvo = models.ForeignKey(Produto, on_delete=models.CASCADE, related_name='trocas_alvo')
     produto_oferecido = models.ForeignKey(Produto, on_delete=models.CASCADE, related_name='trocas_oferecidas')
-    valor_ajuste = models.DecimalField(max_digits=8, decimal_places=2, default=0.00) # Acerto em dinheiro se necessário
+    valor_ajuste = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal('0.00'))
     status = models.CharField(max_length=20, choices=STATUS_PROPOSTA, default='pendente')
     data_proposta = models.DateTimeField(auto_now_add=True)
 
@@ -89,7 +96,7 @@ class PedidoProcura(models.Model):
         return self.titulo_procurado
 
 
-# 5. Mensagens de Contacto (Suporte / Fala Connosco)
+# 5. Mensagens de Suporte
 class MensagemContacto(models.Model):
     nome = models.CharField(max_length=100, verbose_name="Nome")
     email = models.EmailField(verbose_name="E-mail")
@@ -98,8 +105,8 @@ class MensagemContacto(models.Model):
     respondida = models.BooleanField(default=False, verbose_name="Respondida?")
 
     class Meta:
-        verbose_name = "Mensagem de Contacto"
-        verbose_name_plural = "Mensagens de Contacto"
+        verbose_name = "Mensagem de Suporte"
+        verbose_name_plural = "Mensagens de Suporte"
         ordering = ['-data_envio']
 
     def __str__(self):
@@ -126,8 +133,8 @@ class Encomenda(models.Model):
     produto = models.ForeignKey(Produto, on_delete=models.CASCADE, related_name='encomendas')
     quantidade = models.PositiveIntegerField(default=1)
     valor_total = models.DecimalField(max_digits=10, decimal_places=2)
-    comissao_plataforma = models.DecimalField(max_digits=10, decimal_places=2) # 5%
-    valor_liquido_vendedor = models.DecimalField(max_digits=10, decimal_places=2) # 95%
+    comissao_plataforma = models.DecimalField(max_digits=10, decimal_places=2)  # 5%
+    valor_liquido_vendedor = models.DecimalField(max_digits=10, decimal_places=2)  # 95%
     metodo_pagamento = models.CharField(max_length=20, choices=METODO_PAGAMENTO_CHOICES, default='mbway')
     status = models.CharField(max_length=20, choices=STATUS_ENCOMENDA_CHOICES, default='paga_retida')
     data_compra = models.DateTimeField(auto_now_add=True)

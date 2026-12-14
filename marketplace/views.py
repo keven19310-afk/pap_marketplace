@@ -9,6 +9,7 @@ from .models import Produto, PropostaTroca, PedidoProcura, MensagemContacto, Enc
 from .forms import ProdutoForm, PropostaTrocaForm, PedidoProcuraForm
 
 User = get_user_model()
+TAXA_ATIVACAO_TROCA = Decimal('5.00')
 
 # Função auxiliar para calcular o carrinho guardado na sessão
 def obter_dados_carrinho(request):
@@ -67,21 +68,51 @@ def lista_produtos(request):
         'qtd_carrinho': qtd_carrinho,
     })
 
-# 2. Criar Novo Anúncio
+# 2. Criar Novo Anúncio (Imagem Obrigatória + Taxa de 5,00 € para Ativar Troca)
 def criar_produto(request):
     if request.method == 'POST':
         form = ProdutoForm(request.POST, request.FILES)
+        imagem = request.FILES.get('imagem')
+
+        if not imagem:
+            messages.error(request, 'É obrigatório escolher uma imagem para publicar o anúncio.')
+            return render(request, 'produto.html', {'form': form, 'modo': 'criar'})
+
         if form.is_valid():
             produto = form.save(commit=False)
+
             if request.user.is_authenticated:
-                produto.vendedor = request.user
+                vendedor = request.user
             else:
-                usuario_padrao = User.objects.first()
-                if not usuario_padrao:
-                    usuario_padrao = User.objects.create_user(username='anonimo', password='123')
-                produto.vendedor = usuario_padrao
-            produto.save()
-            messages.success(request, 'Anúncio publicado com sucesso!')
+                vendedor = User.objects.first()
+                if not vendedor:
+                    vendedor = User.objects.create_user(username='anonimo', password='123')
+
+            produto.vendedor = vendedor
+            metodo_taxa_troca = request.POST.get('metodo_taxa_troca', 'mbway')
+
+            if produto.aceita_troca:
+                if metodo_taxa_troca == 'saldo':
+                    if not request.user.is_authenticated or vendedor.saldo_disponivel < TAXA_ATIVACAO_TROCA:
+                        messages.error(
+                            request,
+                            f'Saldo disponível insuficiente ({vendedor.saldo_disponivel} €) para pagar a taxa de ativação de troca (5,00 €). Escolhe MB Way ou Cartão.'
+                        )
+                        return render(request, 'produto.html', {'form': form, 'modo': 'criar'})
+
+                with transaction.atomic():
+                    if metodo_taxa_troca == 'saldo':
+                        vendedor.saldo_disponivel -= TAXA_ATIVACAO_TROCA
+                        vendedor.save()
+                    produto.taxa_troca_paga = TAXA_ATIVACAO_TROCA
+                    produto.save()
+
+                messages.success(request, 'Anúncio publicado com opção de Troca ativa (Taxa de 5,00 € paga)!')
+            else:
+                produto.taxa_troca_paga = Decimal('0.00')
+                produto.save()
+                messages.success(request, 'Anúncio publicado com sucesso!')
+
             return redirect('lista_produtos')
     else:
         form = ProdutoForm()
@@ -114,10 +145,29 @@ def detalhe_produto(request, id):
 # 4. Editar Produto
 def editar_produto(request, id):
     produto = get_object_or_404(Produto, id=id)
+    tinha_troca = produto.aceita_troca
+
     if request.method == 'POST':
         form = ProdutoForm(request.POST, request.FILES, instance=produto)
         if form.is_valid():
-            form.save()
+            produto_editado = form.save(commit=False)
+
+            if not produto_editado.imagem:
+                messages.error(request, 'O anúncio tem de ter uma imagem associada.')
+                return render(request, 'produto.html', {'form': form, 'produto': produto, 'modo': 'editar'})
+
+            # Se ativou troca agora e ainda não tinha pago a taxa de 5,00 €
+            if produto_editado.aceita_troca and not tinha_troca and produto.taxa_troca_paga == Decimal('0.00'):
+                metodo_taxa_troca = request.POST.get('metodo_taxa_troca', 'mbway')
+                if metodo_taxa_troca == 'saldo':
+                    if produto.vendedor.saldo_disponivel < TAXA_ATIVACAO_TROCA:
+                        messages.error(request, 'Saldo disponível insuficiente para ativar a troca (5,00 €).')
+                        return render(request, 'produto.html', {'form': form, 'produto': produto, 'modo': 'editar'})
+                    produto.vendedor.saldo_disponivel -= TAXA_ATIVACAO_TROCA
+                    produto.vendedor.save()
+                produto_editado.taxa_troca_paga = TAXA_ATIVACAO_TROCA
+
+            produto_editado.save()
             messages.success(request, 'Alterações guardadas com sucesso!')
             return redirect('detalhe_produto', id=produto.id)
     else:
@@ -205,7 +255,6 @@ def finalizar_compra(request):
         if metodo_pagamento not in ['mbway', 'cartao', 'saldo']:
             metodo_pagamento = 'mbway'
 
-        # Verifica se nenhum item pertence ao próprio comprador e se há stock suficiente
         for item in itens_carrinho:
             prod = item['produto']
             if prod.vendedor == request.user:
@@ -215,7 +264,6 @@ def finalizar_compra(request):
                 messages.error(request, f'Stock insuficiente para "{prod.titulo}". Atualiza o carrinho.')
                 return redirect('lista_produtos')
 
-        # Se escolher pagar com Saldo Disponível, verifica se tem saldo suficiente
         if metodo_pagamento == 'saldo' and request.user.saldo_disponivel < total_carrinho:
             messages.error(
                 request,
@@ -223,7 +271,6 @@ def finalizar_compra(request):
             )
             return redirect('lista_produtos')
 
-        # Executa toda a operação financeira de forma segura (atómica)
         with transaction.atomic():
             if metodo_pagamento == 'saldo':
                 request.user.saldo_disponivel -= total_carrinho
@@ -236,7 +283,6 @@ def finalizar_compra(request):
                 comissao = (valor_total * Decimal('0.05')).quantize(Decimal('0.01'))
                 valor_liquido = valor_total - comissao
 
-                # 1. Cria o registo da Encomenda
                 Encomenda.objects.create(
                     comprador=request.user,
                     vendedor=produto.vendedor,
@@ -249,12 +295,10 @@ def finalizar_compra(request):
                     status='paga_retida'
                 )
 
-                # 2. Credita o valor líquido (95%) no Saldo Cativo (Escrow) do vendedor
                 vendedor = produto.vendedor
                 vendedor.saldo_cativo += valor_liquido
                 vendedor.save()
 
-                # 3. Atualiza o stock do produto
                 produto.quantidade = max(0, produto.quantidade - qtd)
                 if produto.quantidade == 0:
                     produto.status = 'vendido'
@@ -308,7 +352,6 @@ def responder_troca(request, id):
                 produto_alvo.status = 'trocado'
                 produto_alvo.save()
 
-                # Rejeita automaticamente outras propostas pendentes para o mesmo artigo
                 PropostaTroca.objects.filter(
                     produto_alvo=produto_alvo, status='pendente'
                 ).exclude(id=proposta.id).update(status='rejeitada')
@@ -448,7 +491,7 @@ def levantar_saldo(request):
         )
     return redirect('meus_anuncios')
 
-# 10. Contacto
+# 10. Suporte
 def enviar_contacto(request):
     if request.method == 'POST':
         nome = request.POST.get('nome')
@@ -461,5 +504,5 @@ def enviar_contacto(request):
                 email=email,
                 mensagem=mensagem
             )
-            messages.success(request, f'Obrigado pelo teu contacto, {nome}! A tua mensagem foi enviada ao administrador.')
+            messages.success(request, f'Obrigado pelo teu contacto, {nome}! A tua mensagem foi enviada para o Suporte.')
     return redirect('lista_produtos')

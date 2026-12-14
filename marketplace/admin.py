@@ -19,7 +19,7 @@ class CustomUserAdmin(UserAdmin):
 # 2. Gestão de Produtos + Dashboard de Inventário
 @admin.register(Produto)
 class ProdutoAdmin(admin.ModelAdmin):
-    list_display = ('titulo', 'vendedor', 'preco_formatado', 'quantidade', 'categoria', 'badge_status', 'aceita_troca', 'data_criacao')
+    list_display = ('titulo', 'vendedor', 'preco_formatado', 'quantidade', 'categoria', 'badge_status', 'aceita_troca', 'taxa_troca_paga', 'data_criacao')
     list_filter = ('status', 'categoria', 'aceita_troca')
     search_fields = ('titulo', 'descricao', 'localizacao')
     change_list_template = 'admin/marketplace/produto/change_list.html'
@@ -52,7 +52,6 @@ class ProdutoAdmin(admin.ModelAdmin):
         trocados = Produto.objects.filter(status='trocado').count()
         aceitam_troca = disponiveis.filter(aceita_troca=True).count()
 
-        # Valor total do stock disponível (preço * quantidade)
         valor_stock = sum((p.preco * p.quantidade) for p in disponiveis) or Decimal('0.00')
         unidades_stock = disponiveis.aggregate(total=Sum('quantidade'))['total'] or 0
 
@@ -67,7 +66,7 @@ class ProdutoAdmin(admin.ModelAdmin):
 
         return super().changelist_view(request, extra_context=extra_context)
 
-# 3. Gestão de Encomendas + Painel Financeiro da Plataforma (Receita 5%)
+# 3. Gestão de Encomendas + Painel Financeiro da Plataforma (Comissões 5% + Taxas de Troca 5 €)
 @admin.register(Encomenda)
 class EncomendaAdmin(admin.ModelAdmin):
     list_display = (
@@ -98,6 +97,13 @@ class EncomendaAdmin(admin.ModelAdmin):
             total=Sum('comissao_plataforma')
         )['total'] or Decimal('0.00')
 
+        # Soma das taxas de ativação de troca (5,00 € por anúncio com troca ativa)
+        receita_trocas = Produto.objects.aggregate(
+            total=Sum('taxa_troca_paga')
+        )['total'] or Decimal('0.00')
+
+        receita_vendas = totais['receita_comissoes'] or Decimal('0.00')
+
         carteiras = User.objects.aggregate(
             total_cativo=Sum('saldo_cativo'),
             total_disponivel=Sum('saldo_disponivel'),
@@ -105,8 +111,8 @@ class EncomendaAdmin(admin.ModelAdmin):
 
         extra_context['resumo_financeiro'] = {
             'volume_total': totais['volume_total'] or Decimal('0.00'),
-            'receita_comissoes': totais['receita_comissoes'] or Decimal('0.00'),
-            'receita_concluida': receita_concluida,
+            'receita_comissoes': receita_vendas + receita_trocas,
+            'receita_concluida': receita_concluida + receita_trocas,
             'receita_retida': receita_retida,
             'total_cativo': carteiras['total_cativo'] or Decimal('0.00'),
             'total_disponivel': carteiras['total_disponivel'] or Decimal('0.00'),
@@ -114,7 +120,7 @@ class EncomendaAdmin(admin.ModelAdmin):
 
         return super().changelist_view(request, extra_context=extra_context)
 
-# 4. Propostas de Troca, Pedidos de Procura e Mensagens de Contacto
+# 4. Propostas de Troca, Pedidos de Procura e Mensagens de Suporte
 @admin.register(PropostaTroca)
 class PropostaTrocaAdmin(admin.ModelAdmin):
     list_display = ('produto_alvo', 'produto_oferecido', 'proponente', 'proprietario', 'valor_ajuste', 'status', 'data_proposta')
@@ -124,5 +130,6 @@ admin.site.register(PedidoProcura)
 
 @admin.register(MensagemContacto)
 class MensagemContactoAdmin(admin.ModelAdmin):
-    list_display = ('nome', 'email', 'data_envio')
+    list_display = ('nome', 'email', 'respondida', 'data_envio')
+    list_filter = ('respondida',)
     readonly_fields = ('data_envio',)
